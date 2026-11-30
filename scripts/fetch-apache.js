@@ -1,26 +1,31 @@
-'use strict'
+import getBody from "raw-body";
+import https from "node:https";
+import path from "node:path";
+import write from "./lib/write.js";
 
-var getBody = require('raw-body')
-var https = require('https')
-var path = require('path')
-var write = require('./lib/write')
+var URL =
+  "https://raw.githubusercontent.com/apache/httpd/trunk/modules/http/http_protocol.c";
+var HEADERS = {
+  "User-Agent":
+    "nodejs/" + process.version + " (" + process.platform + ", npm:statuses)",
+};
 
-var URL = 'https://svn.apache.org/repos/asf/httpd/httpd/trunk/modules/http/http_protocol.c'
-var HEADERS = { 'User-Agent': 'nodejs/' + process.version + ' (' + process.platform + ', npm:statuses)' }
-
-https.get(URL, { headers: HEADERS }, function onResponse (res) {
+https.get(URL, { headers: HEADERS }, function onResponse(res) {
   getBody(res, true, function (err, body) {
-    if (err) throw err
+    if (err) throw err;
 
-    var block = /status_lines\[[^\]]*\]\s*=\s*{([^}]+)};/m.exec(body)[1]
-    var codes = {}
-    var match
-    var regexp = /"([0-9]+) ([^"]+)"/g
+    var table = /status_lines\[[^\]]*\]\s*=\s*{([^}]+)};/.exec(body);
+    if (!table)
+      throw new Error("Could not find the Apache status table at " + URL);
 
-    while ((match = regexp.exec(block))) {
-      codes[match[1]] = match[2]
+    var codes = {};
+    var match;
+    var regexp = /"([0-9]+) ([^"]+)"/g;
+
+    while ((match = regexp.exec(table[1]))) {
+      codes[match[1]] = match[2];
     }
 
-    write(path.join(__dirname, '../src/apache.json'), codes)
-  })
-})
+    write(path.join(import.meta.dirname, "../src/apache.json"), codes);
+  });
+});
