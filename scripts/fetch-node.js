@@ -1,26 +1,31 @@
-'use strict'
+import getBody from "raw-body";
+import https from "node:https";
+import path from "node:path";
+import write from "./lib/write.js";
 
-var getBody = require('raw-body')
-var https = require('https')
-var path = require('path')
-var write = require('./lib/write')
+var URL =
+  "https://raw.githubusercontent.com/nodejs/node/main/lib/internal/http/server.js";
+var HEADERS = {
+  "User-Agent":
+    "nodejs/" + process.version + " (" + process.platform + ", npm:statuses)",
+};
 
-var URL = 'https://raw.githubusercontent.com/nodejs/node/master/lib/_http_server.js'
-var HEADERS = { 'User-Agent': 'nodejs/' + process.version + ' (' + process.platform + ', npm:statuses)' }
-
-https.get(URL, { headers: HEADERS }, function onResponse (res) {
+https.get(URL, { headers: HEADERS }, function onResponse(res) {
   getBody(res, true, function (err, body) {
-    if (err) throw err
+    if (err) throw err;
 
-    var block = /STATUS_CODES\s*=\s*{([^}]+)};/m.exec(body)[1]
-    var codes = {}
-    var match
-    var regexp = /([0-9]+): '([^\\']*(?:\\'[^\\']*)*)'/g
+    var table = /STATUS_CODES\s*=\s*{([^}]+)};/.exec(body);
+    if (!table)
+      throw new Error("Could not find the Node.js status table at " + URL);
 
-    while ((match = regexp.exec(block))) {
-      codes[match[1]] = match[2].replace(/\\'/g, "'")
+    var codes = {};
+    var match;
+    var regexp = /([0-9]+): '([^\\']*(?:\\'[^\\']*)*)'/g;
+
+    while ((match = regexp.exec(table[1]))) {
+      codes[match[1]] = match[2].replace(/\\'/g, "'");
     }
 
-    write(path.join(__dirname, '../src/node.json'), codes)
-  })
-})
+    write(path.join(import.meta.dirname, "../src/node.json"), codes);
+  });
+});
