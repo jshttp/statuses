@@ -45,7 +45,7 @@
     "@borderless/ts-scripts": "^0.15.0",
     "@types/node": "^22.0.0",
     "@vitest/coverage-v8": "^4.1.11",
-    "csv-parse": "4.16.3",
+    "csv-parse": "7.0.2",
     "raw-body": "2.5.2",
     "stream-to-array": "2.3.0",
     "typescript": "^7.0.2",
