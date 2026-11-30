@@ -6,10 +6,9 @@
 [![Build Status][ci-image]][ci-url]
 [![Test Coverage][codecov-image]][codecov-url]
 
-HTTP status utility for node.
+HTTP status utility.
 
-This module provides a list of status codes and messages sourced from
-a few different projects:
+This module provides a list of status codes and messages sourced from a few different projects:
 
 - The [IANA Status Code Registry](https://www.iana.org/assignments/http-status-codes/http-status-codes.xhtml)
 - The [Node.js project](https://nodejs.org/)
@@ -18,10 +17,6 @@ a few different projects:
 
 ## Installation
 
-This is a [Node.js](https://nodejs.org/en/) module available through the
-[npm registry](https://www.npmjs.com/). Installation is done using the
-[`npm install` command](https://docs.npmjs.com/getting-started/installing-npm-packages-locally):
-
 ```sh
 $ npm install statuses
 ```
@@ -29,83 +24,59 @@ $ npm install statuses
 ## API
 
 ```js
-import { status } from "statuses";
+import { codes, isEmpty, isRedirect, isRetry, message } from "statuses";
 ```
 
-The package exports `status` by name and as the default. It requires Node.js 22 or newer.
+### message[code]
 
-### status(code)
-
-Returns the status message string for a known HTTP status code. The code
-may be a number or a string. An error is thrown for an unknown status code.
+The status message for a known numeric HTTP status code, or `undefined` for an unknown code.
 
 ```js
-status(403); // => 'Forbidden'
-status("403"); // => 'Forbidden'
-status(306); // throws
+message[306]; // => undefined
+message[404]; // => "Not Found"
 ```
 
-### status(msg)
+### codes
 
-Returns the numeric status code for a known HTTP status message. The message
-is case-insensitive. An error is thrown for an unknown status message.
+An array containing the built-in numeric HTTP status codes. Prefer `message[code] !== undefined` to check whether a code is in the message table.
 
 ```js
-status("forbidden"); // => 403
-status("Forbidden"); // => 403
-status("foo"); // throws
+codes.includes(306); // => false
+codes.includes(404); // => true
 ```
 
-### status.codes
+### isEmpty(code)
 
-Returns an array of all the status codes as `Integer`s.
-
-### status.code[msg]
-
-Returns the numeric status code for a known status message (in lower-case),
-otherwise `undefined`.
+Returns `true` for final response status codes that forbid a body (`204`, `205`, and `304`), and `false` otherwise.
 
 ```js
-status.code["not found"]; // => 404
+isEmpty(200); // => false
+isEmpty(204); // => true
+isEmpty(304); // => true
 ```
 
-### status.empty[code]
+### isRedirect(code)
 
-Returns `true` if a status code expects an empty body.
+Returns `true` for redirect status codes and `false` otherwise.
 
 ```js
-status.empty[200]; // => undefined
-status.empty[204]; // => true
-status.empty[304]; // => true
+isRedirect(200); // => false
+isRedirect(301); // => true
 ```
 
-### status.message[code]
+### isRetry(code)
 
-Returns the string message for a known numeric status code, otherwise
-`undefined`. This object is the same format as the
-[Node.js http module `http.STATUS_CODES`](https://nodejs.org/dist/latest/docs/api/http.html#http_http_status_codes).
+Returns `true` for gateway or service failures that may warrant a retry (`502`, `503`, and `504`), and `false` otherwise.
 
 ```js
-status.message[404]; // => 'Not Found'
+isRetry(501); // => false
+isRetry(503); // => true
 ```
 
-### status.redirect[code]
+## Development
 
-Returns `true` if a status code is a valid redirect status.
-
-```js
-status.redirect[200]; // => undefined
-status.redirect[301]; // => true
-```
-
-### status.retry[code]
-
-Returns `true` if you should retry the request.
-
-```js
-status.retry[501]; // => undefined
-status.retry[503]; // => true
-```
+We add new status codes and update existing reason phrases in the current major
+version. Removing a status code requires a new major version.
 
 ## License
 

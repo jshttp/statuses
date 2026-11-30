@@ -1,154 +1,84 @@
 import { STATUS_CODES } from "node:http";
 import { assert, describe, it } from "vitest";
-import status, { status as namedStatus } from "./index.js";
+import { codes, isEmpty, isRedirect, isRetry, message } from "./index.js";
 
-describe("status", function () {
-  it("exports the callable utility by name and as the default", function () {
-    assert.strictEqual(namedStatus, status);
+describe("codes", function () {
+  it("contains the numeric keys of message", function () {
+    assert.isArray(codes);
+    assert.deepEqual(codes, Object.keys(message).map(Number));
   });
 
-  it("exposes the lower-case message to code map", function () {
-    assert.strictEqual(status.code["not found"], 404);
+  it("is unfrozen", function () {
+    assert.isFalse(Object.isFrozen(codes));
   });
 
-  describe("arguments", function () {
-    describe("code", function () {
-      it("should be required", function () {
-        assert.throws(
-          () => Reflect.apply(status, undefined, []),
-          TypeError,
-          /code must be/,
-        );
-      });
-
-      it("should accept a number", function () {
-        assert.strictEqual(status(200), "OK");
-      });
-
-      it("should accept a string", function () {
-        assert.strictEqual(status("OK"), 200);
-      });
-
-      it("should accept a string number", function () {
-        assert.strictEqual(status("200"), "OK");
-      });
-
-      it("should reject an object", function () {
-        assert.throws(
-          () => Reflect.apply(status, undefined, [{}]),
-          TypeError,
-          /code must be/,
-        );
-      });
-    });
+  it("includes the status codes recognized by Node.js", function () {
+    for (const code of Object.keys(STATUS_CODES)) {
+      assert.isTrue(codes.includes(Number(code)), "contains " + code);
+    }
   });
 
-  describe("when given a number", function () {
-    it("should return message when a valid status code", function () {
-      assert.strictEqual(status(200), "OK");
-      assert.strictEqual(status(404), "Not Found");
-      assert.strictEqual(status(500), "Internal Server Error");
-    });
+  it.each([0, 299, 306, 310, 1000])("excludes %i", function (code) {
+    assert.isFalse(codes.includes(code));
+  });
+});
 
-    it("should throw for invalid status code", function () {
-      assert.throws(() => status(0), /invalid status code/);
-      assert.throws(() => status(1000), /invalid status code/);
-    });
-
-    it("should throw for unknown status code", function () {
-      assert.throws(() => status(299), /invalid status code/);
-      assert.throws(() => status(310), /invalid status code/);
-    });
-
-    it("should throw for discontinued status code", function () {
-      assert.throws(() => status(306), /invalid status code/);
-    });
+describe("message", function () {
+  it("allows status messages to be changed", function () {
+    const original = message[404];
+    try {
+      message[404] = "Custom Not Found";
+      assert.strictEqual(message[404], "Custom Not Found");
+    } finally {
+      message[404] = original;
+    }
   });
 
-  describe("when given a string", function () {
-    it("should return message when a valid status code", function () {
-      assert.strictEqual(status("200"), "OK");
-      assert.strictEqual(status("404"), "Not Found");
-      assert.strictEqual(status("500"), "Internal Server Error");
-    });
-
-    it("should be truthy when a valid status message", function () {
-      assert.ok(status("OK"));
-      assert.ok(status("Not Found"));
-      assert.ok(status("Internal Server Error"));
-    });
-
-    it("should be case insensitive", function () {
-      assert.ok(status("Ok"));
-      assert.ok(status("not found"));
-      assert.ok(status("INTERNAL SERVER ERROR"));
-    });
-
-    it("should throw for unknown status message", function () {
-      assert.throws(() => status("too many bugs"), /invalid status message/);
-      assert.throws(() => status("constructor"), /invalid status message/);
-      assert.throws(() => status("__proto__"), /invalid status message/);
-    });
-
-    it("should throw for unknown status code", function () {
-      assert.throws(() => status("299"), /invalid status code/);
-    });
+  it.each([
+    [200, "OK"],
+    [404, "Not Found"],
+    [500, "Internal Server Error"],
+  ])("maps %i to %s", function (code, phrase) {
+    assert.strictEqual(message[code], phrase);
   });
 
-  describe(".codes", function () {
-    it("should include codes from Node.js", function () {
-      Object.keys(STATUS_CODES).forEach(function forEachCode(code) {
-        assert.notStrictEqual(
-          status.codes.indexOf(Number(code)),
-          -1,
-          "contains " + code,
-        );
-      });
-    });
+  it.each([0, 299, 306, 310, 1000])(
+    "returns undefined for %i",
+    function (code) {
+      assert.isUndefined(message[code]);
+    },
+  );
+});
+
+describe("isEmpty", function () {
+  it.each([204, 205, 304])("returns true for %i", function (code) {
+    assert.isTrue(isEmpty(code));
   });
 
-  describe(".empty", function () {
-    it("should be an object", function () {
-      assert.ok(status.empty);
-      assert.strictEqual(typeof status.empty, "object");
-    });
+  it("returns false for 200", function () {
+    assert.isFalse(isEmpty(200));
+  });
+});
 
-    it("should include 204", function () {
-      assert(status.empty[204]);
-    });
+describe("isRedirect", function () {
+  it.each([300, 301, 302, 303, 307, 308])(
+    "returns true for %i",
+    function (code) {
+      assert.isTrue(isRedirect(code));
+    },
+  );
+
+  it.each([200, 304, 305, 306])("returns false for %i", function (code) {
+    assert.isFalse(isRedirect(code));
+  });
+});
+
+describe("isRetry", function () {
+  it.each([502, 503, 504])("returns true for %i", function (code) {
+    assert.isTrue(isRetry(code));
   });
 
-  describe(".message", function () {
-    it("should be a map of code to message", function () {
-      assert.strictEqual(status.message[200], "OK");
-    });
-
-    it("should include codes from Node.js", function () {
-      Object.keys(STATUS_CODES).forEach(function forEachCode(code) {
-        assert.ok(status.message[Number(code)], "contains " + code);
-      });
-    });
-  });
-
-  describe(".redirect", function () {
-    it("should be an object", function () {
-      assert.ok(status.redirect);
-      assert.strictEqual(typeof status.redirect, "object");
-    });
-
-    it("should include 308", function () {
-      assert(status.redirect[308]);
-    });
-  });
-
-  describe(".retry", function () {
-    it("should be an object", function () {
-      assert.ok(status.retry);
-      assert.strictEqual(typeof status.retry, "object");
-    });
-
-    it("should include 504", function () {
-      assert(status.retry[504]);
-    });
+  it("returns false for 501", function () {
+    assert.isFalse(isRetry(501));
   });
 });

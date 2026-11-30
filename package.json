@@ -22,8 +22,7 @@
   ],
   "type": "module",
   "exports": {
-    ".": "./dist/index.js",
-    "./codes.json": "./dist/codes.json"
+    ".": "./dist/index.js"
   },
   "main": "./dist/index.js",
   "typings": "./dist/index.d.ts",
@@ -38,8 +37,7 @@
     "prepare": "ts-scripts install && npm run build",
     "specs": "ts-scripts specs",
     "test": "ts-scripts test",
-    "update": "npm run fetch && npm run build:codes",
-    "version": "node scripts/version-history.js && git add HISTORY.md"
+    "update": "npm run fetch && npm run build:codes"
   },
   "devDependencies": {
     "@borderless/ts-scripts": "^0.15.0",
