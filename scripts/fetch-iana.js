@@ -1,5 +1,5 @@
 import https from "node:https";
-import parser from "csv-parse";
+import { parse } from "csv-parse";
 import path from "node:path";
 import toArray from "stream-to-array";
 import write from "./lib/write.js";
@@ -12,7 +12,7 @@ var HEADERS = {
 };
 
 https.get(URL, { headers: HEADERS }, function onResponse(res) {
-  toArray(res.pipe(parser()), function (err, rows) {
+  toArray(res.pipe(parse()), function (err, rows) {
     if (err) throw err;
 
     var codes = {};
